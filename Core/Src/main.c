@@ -65,7 +65,7 @@ char buffer[50];
 char uart_buffer[50]; // 专门用于串口中断的缓冲区
 uint8_t hcsr505_counter = 0;
 uint16_t mq2_threshold = 2000;
-uint16_t mq5_threshold = 2000;
+uint16_t mq5_threshold = 3600;
 
 // 串口接收相关变量
 #define RX_BUFFER_SIZE 20
@@ -158,18 +158,6 @@ int main(void)
     sprintf(buffer, "MQ2: %d, MQ5: %d\r\n", mq2_value, mq5_value);
     HAL_UART_Transmit(&huart3, (uint8_t*)buffer, strlen(buffer), 100);
     
-    // 检测MQ5阈值，控制LED状态
-    if (mq5_value < mq5_threshold)
-    {
-      // MQ5检测到的值小于阈值，拉低LED
-      HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);
-    }
-    else
-    {
-      // MQ5检测到的值大于等于阈值，拉高LED
-      HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_SET);
-    }
-    
     // 检测HCSR505传感器
     if (HAL_GPIO_ReadPin(hcsr505_GPIO_Port, hcsr505_Pin) == GPIO_PIN_SET)
     {
@@ -177,14 +165,44 @@ int main(void)
       if (hcsr505_counter >= 5)
       {
         // 连续5次检测到高电平，发送有人靠近的信息
-        sprintf(uart_buffer, "Person detected!\r\n");
-        HAL_UART_Transmit(&huart3, (uint8_t*)uart_buffer, strlen(uart_buffer), 100);
-        hcsr505_counter = 0; // 重置计数器，避免重复发送
+        if (hcsr505_counter == 5) // 只发送一次消息
+        {
+          sprintf(uart_buffer, "Person detected!\r\n");
+          HAL_UART_Transmit(&huart3, (uint8_t*)uart_buffer, strlen(uart_buffer), 100);
+        }
+        // 保持计数器为5，以便后续控制逻辑使用
+        hcsr505_counter = 5;
       }
     }
     else
     {
       hcsr505_counter = 0; // 检测到低电平，重置计数器
+    }
+    
+    // 检测MQ2阈值，控制继电器状态（仅在检测到人的情况下）
+    if (hcsr505_counter >= 5 && mq2_value > mq2_threshold)
+    {
+      // 检测到人且MQ2检测到的值大于阈值，拉高LAY开启继电器
+      HAL_GPIO_WritePin(LAY_GPIO_Port, LAY_Pin, GPIO_PIN_SET);
+    }
+    else
+    {
+      // 未检测到人或MQ2检测到的值小于等于阈值，拉低LAY关闭继电器
+      HAL_GPIO_WritePin(LAY_GPIO_Port, LAY_Pin, GPIO_PIN_RESET);
+    }
+    
+    // 检测MQ5阈值，控制LED和BEEP状态（仅在检测到人的情况下）
+    if (hcsr505_counter >= 5 && mq5_value > mq5_threshold)
+    {
+      // 检测到人且MQ5检测到的值大于阈值，拉低LED和BEEP使两者工作
+      HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);
+      HAL_GPIO_WritePin(BEEP_GPIO_Port, BEEP_Pin, GPIO_PIN_RESET);
+    }
+    else
+    {
+      // 未检测到人或MQ5检测到的值小于等于阈值，拉高LED和BEEP
+      HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_SET);
+      HAL_GPIO_WritePin(BEEP_GPIO_Port, BEEP_Pin, GPIO_PIN_SET);
     }
     
     // 延时1秒
@@ -387,6 +405,12 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
           sprintf(uart_buffer, "MQ5 threshold set failed, Invalid range (0-4000)\r\n");
           HAL_UART_Transmit(&huart3, (uint8_t*)uart_buffer, strlen(uart_buffer), 100);
         }
+      }
+      else if (strstr((char*)rx_buffer, "read") != NULL)
+      {
+        // 发送MQ2和MQ5的阈值
+        sprintf(uart_buffer, "MQ2 threshold: %d, MQ5 threshold: %d\r\n", mq2_threshold, mq5_threshold);
+        HAL_UART_Transmit(&huart3, (uint8_t*)uart_buffer, strlen(uart_buffer), 100);
       }
       
       // 重置接收索引

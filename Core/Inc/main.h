@@ -62,6 +62,10 @@ void save_thresholds_to_flash(void);
 #define hcsr505_GPIO_Port GPIOB
 #define LED_Pin GPIO_PIN_14
 #define LED_GPIO_Port GPIOB
+#define BEEP_Pin GPIO_PIN_15
+#define BEEP_GPIO_Port GPIOB
+#define LAY_Pin GPIO_PIN_8
+#define LAY_GPIO_Port GPIOA
 
 /* USER CODE BEGIN Private defines */
 
