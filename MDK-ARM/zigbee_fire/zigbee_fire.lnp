@@ -1,0 +1,27 @@
+--cpu Cortex-M3
+"zigbee_fire\startup_stm32f103xb.o"
+"zigbee_fire\main.o"
+"zigbee_fire\gpio.o"
+"zigbee_fire\adc.o"
+"zigbee_fire\usart.o"
+"zigbee_fire\stm32f1xx_it.o"
+"zigbee_fire\stm32f1xx_hal_msp.o"
+"zigbee_fire\stm32f1xx_hal_gpio_ex.o"
+"zigbee_fire\stm32f1xx_hal_adc.o"
+"zigbee_fire\stm32f1xx_hal_adc_ex.o"
+"zigbee_fire\stm32f1xx_hal.o"
+"zigbee_fire\stm32f1xx_hal_rcc.o"
+"zigbee_fire\stm32f1xx_hal_rcc_ex.o"
+"zigbee_fire\stm32f1xx_hal_gpio.o"
+"zigbee_fire\stm32f1xx_hal_dma.o"
+"zigbee_fire\stm32f1xx_hal_cortex.o"
+"zigbee_fire\stm32f1xx_hal_pwr.o"
+"zigbee_fire\stm32f1xx_hal_flash.o"
+"zigbee_fire\stm32f1xx_hal_flash_ex.o"
+"zigbee_fire\stm32f1xx_hal_exti.o"
+"zigbee_fire\stm32f1xx_hal_uart.o"
+"zigbee_fire\system_stm32f1xx.o"
+--library_type=microlib --strict --scatter "zigbee_fire\zigbee_fire.sct"
+--summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
+--info sizes --info totals --info unused --info veneers
+--list "zigbee_fire.map" -o zigbee_fire\zigbee_fire.axf
